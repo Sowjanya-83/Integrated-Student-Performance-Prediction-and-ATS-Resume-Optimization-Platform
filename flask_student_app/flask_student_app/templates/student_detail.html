@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} —  STUDENT PERFORMANCE PREDICTION{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px;">
+  <a href="{{ url_for('students') }}" class="btn btn-outline btn-sm">← Back to Students</a>
+</div>
+
+<div class="report-page">
+  <div class="report-container">
+    <div class="report-header">
+    <div>
+      <h1>Student Performance Prediction Report for Semester</h1>
+      <div style="margin-top:0.6rem;font-size:0.95rem;opacity:0.92;">A polished academic snapshot for {{ student.name }}</div>
+    </div>
+    <div class="report-meta">
+      <p>Generated: {{ now.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+      <p>Academic Year: {{ now.year - 1 }}-{{ now.year }}</p>
+    </div>
+  </div>
+
+  <div class="student-info">
+    <div class="info-item">
+      <span class="info-label">Full Name</span>
+      <span class="info-value">{{ student.name }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Degree</span>
+      <span class="info-value">{{ student.degree }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Semester</span>
+      <span class="info-value">{{ student.semester }}</span>
+    </div>
+    <div class="info-item">
+      <span class="info-label">Enrollment No.</span>
+      <span class="info-value">{{ student.enrollment_number or 'N/A' }}</span>
+    </div>
+  </div>
+
+  <div class="academic-summary">
+    <div class="summary-card">
+      <div class="summary-label">Percentage</div>
+      <div class="summary-value">{{ student.percentage if student.percentage is not none else 'N/A' }}%</div>
+      <div class="summary-sub">Overall</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Grade</div>
+      <div class="summary-value">{{ student.grade or 'N/A' }}</div>
+      <div class="summary-sub">Performance: {{ student.performance_category or 'N/A' }}</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">CGPA</div>
+      <div class="summary-value">{{ student.cgpa if student.cgpa is not none else 'N/A' }}</div>
+      <div class="summary-sub">out of 10</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Result</div>
+      <div class="summary-value" style="font-size:1.8rem;">
+        <span class="{% if student.result == 'Pass' %}result-pass{% else %}low-mark{% endif %}">{{ student.result or 'Pending' }}</span>
+      </div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-label">Attendance</div>
+      <div class="summary-value">{{ student.attendance or 'N/A' }}%</div>
+      <div class="summary-sub">Moderate</div>
+    </div>
+  </div>
+
+  {% if subject_predictions %}
+  <div class="card" style="margin:24px 0;background:linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);border-left:4px solid #f59e0b;">
+    <h3 style="display:flex;align-items:center;gap:8px;margin-bottom:16px;color:#92400e;font-weight:700;">
+      📚 Subject-wise Final Exam Predictions
+    </h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));gap:16px;">
+      {% for subject, pred in subject_predictions.items() %}
+      <div style="padding:16px;background:#ffffff;border-radius:8px;border:1px solid #fbbf24;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h4 style="font-size:16px;font-weight:700;color:#92400e;margin:0;">{{ subject }}</h4>
+          <span style="font-size:18px;font-weight:700;color:#16a34a;">{{ "%.1f"|format(pred.predicted_marks) }}%</span>
+        </div>
+        
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+          <div style="text-align:center;padding:6px;background:#fef3c7;border-radius:4px;">
+            <div style="font-size:11px;color:#92400e;font-weight:600;">1st Internal</div>
+            <div style="font-size:14px;font-weight:700;color:#92400e;">{{ "%.1f"|format(pred.first_internal) }}%</div>
+          </div>
+          <div style="text-align:center;padding:6px;background:#fef3c7;border-radius:4px;">
+            <div style="font-size:11px;color:#92400e;font-weight:600;">2nd Internal</div>
+            <div style="font-size:14px;font-weight:700;color:#92400e;">{{ "%.1f"|format(pred.second_internal) }}%</div>
+          </div>
+        </div>
+        
+        <div style="font-size:12px;color:#92400e;line-height:1.4;margin-bottom:8px;">
+          {{ pred.recommendation }}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if resume_info %}
+  <div class="section-title">🧾 Resume Review</div>
+  <div class="resume-analysis">
+    <div class="resume-detail-row">
+      <span class="resume-detail-label">Selected role</span>
+      <span class="resume-detail-value">{{ resume_info.target_role or 'N/A' }}</span>
+    </div>
+    <div class="resume-detail-row">
+      <span class="resume-detail-label">ATS Resume Score</span>
+      <span class="resume-detail-value">{{ resume_info.score or 'N/A' }}%</span>
+    </div>
+    <div class="resume-detail-row">
+      <span class="resume-detail-label">Resume rating</span>
+      <span class="resume-detail-value">{{ resume_info.label or 'N/A' }}</span>
+    </div>
+    <div class="resume-detail-row resume-recommendation-row">
+      <span class="resume-detail-label">Recommendation</span>
+      <span class="resume-detail-value">{{ resume_info.recommendation or 'No recommendation available.' }}</span>
+    </div>
+    <div class="resume-detail-row">
+      <span class="resume-detail-label">Top skills to improve</span>
+      <span class="resume-detail-value">{{ resume_info.skills | join(', ') if resume_info.skills else 'N/A' }}</span>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="report-footer">This report is generated by the student performance system. Keep your records updated for the best insights.</div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% endblock %}

@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — EduPredict AI STUDENT PERFORMANCE PREDICTION{% endblock %}
+{% block content %}
+<div style="margin-bottom:20px;">
+  <a href="{{ url_for('students') }}" class="btn btn-outline btn-sm">
+    ← Back to Students
+  </a>
+</div>
+
+<div class="card" style="max-width:760px;">
+  <h1 style="font-size:22px;font-weight:700;margin-bottom:6px;">{{ title }}</h1>
+  <p class="text-sm text-muted" style="margin-bottom:24px;">
+    Fill in student details. Performance prediction runs separately after saving.
+  </p>
+
+  <form method="POST" action="{{ action }}" id="studentForm">
+    <div class="form-grid">
+      <div class="form-group" style="grid-column:1/-1;">
+        <label for="name">Full Name</label>
+        <input type="text" id="name" name="name" required placeholder="e.g. Priya Sharma"
+               value="{{ student.name if student else '' }}" />
+      </div>
+
+      <div class="form-group">
+        <label for="degree">Degree Program</label>
+        <select id="degree" name="degree" onchange="updateSubjects(this.value, document.getElementById('semester').value)">
+          {% for code in degree_order %}
+          <option value="{{ code }}" {% if selected_degree == code %}selected{% endif %}>
+            {{ code }} – {{ DEGREES[code].fullName }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="semester">Semester</label>
+        <select id="semester" name="semester" onchange="updateSubjects(document.getElementById('degree').value, this.value)">
+          {% for i in range(1, 7) %}
+          <option value="{{ i }}" {% if student and student.semester == i|string %}selected{% endif %}>
+            Semester {{ i }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="enrollment_number">Enrollment Number <span class="text-muted">(optional)</span></label>
+        <input type="text" id="enrollment_number" name="enrollment_number"
+               placeholder="e.g. BCA2024001"
+               value="{{ student.enrollment_number if student and student.enrollment_number else '' }}" />
+      </div>
+
+      <div class="form-group">
+        <label for="attendance">Attendance (%)</label>
+        <input type="number" id="attendance" name="attendance" min="0" max="100" required
+               value="{{ student.attendance if student else 75 }}" />
+        <div class="hint">Min 75% required to pass (per ML model rules)</div>
+      </div>
+    </div>
+
+    <!-- Internal Assessments -->
+    <div style="margin-top:24px;">
+      <div style="font-size:14px;font-weight:700;margin-bottom:12px;">
+        📋 1st Internal Marks (out of 100)
+      </div>
+      <div class="subject-grid" id="firstInternalGrid">
+        {% for subj in subjects %}
+        <div class="subject-box">
+          <label>{{ subj }}</label>
+          <input type="number" name="first_internal_{{ subj }}" min="0" max="100"
+                 value="{{ student.marks.get('1st_Internal_' + subj, 0) if student else 0 }}" placeholder="0-100" />
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div style="margin-top:24px;">
+      <div style="font-size:14px;font-weight:700;margin-bottom:12px;">
+        📋 2nd Internal Marks (out of 100)
+      </div>
+      <div class="subject-grid" id="secondInternalGrid">
+        {% for subj in subjects %}
+        <div class="subject-box">
+          <label>{{ subj }}</label>
+          <input type="number" name="second_internal_{{ subj }}" min="0" max="100"
+                 value="{{ student.marks.get('2nd_Internal_' + subj, 0) if student else 0 }}" placeholder="0-100" />
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Behavior Analysis Section -->
+    <div style="margin-top:32px;padding:20px;background:#f9fafb;border-radius:8px;border:1px solid #e5e7eb;">
+      <div style="font-size:14px;font-weight:700;margin-bottom:20px;display:flex;align-items:center;gap:8px;">
+        ⚡ Behavior Analysis Activities
+      </div>
+      
+      <!-- Project Submission Card -->
+      <div style="padding:16px;margin-bottom:16px;background:#fff;border-radius:6px;border-left:4px solid #2563eb;">
+        <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:12px;">📦 Project Submission</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group">
+            <label for="project_score">Project Score (0-100)</label>
+            <input type="number" id="project_score" name="project_score" min="0" max="100"
+                   value="{{ student.project_score if student else 0 }}" placeholder="e.g., 85" />
+            <div class="hint" style="font-size:12px;color:#666;margin-top:4px;">Quality rating of submitted project</div>
+          </div>
+          <div class="form-group">
+            <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
+              <input type="checkbox" name="project_late" id="project_late" 
+                     {% if student and student.late_submissions > 0 %}checked{% endif %} />
+              <span>Late Submission?</span>
+            </label>
+            <div class="hint" style="font-size:12px;color:#666;margin-top:4px;">Check if project was submitted late</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Assignment Card -->
+      <div style="padding:16px;margin-bottom:16px;background:#fff;border-radius:6px;border-left:4px solid #f59e0b;">
+        <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:12px;">📝 Assignment Score</div>
+        <div class="form-group">
+          <label for="assignment_quality">Assignment Quality (0-100)</label>
+          <input type="number" id="assignment_quality" name="assignment_quality" min="0" max="100"
+                 value="{{ student.assignment_quality if student else 0 }}" placeholder="e.g., 80" />
+          <div class="hint" style="font-size:12px;color:#666;margin-top:4px;">Overall quality of submitted assignments</div>
+        </div>
+      </div>
+
+      <!-- Activity Participation Card -->
+      <div style="padding:16px;background:#fff;border-radius:6px;border-left:4px solid #16a34a;">
+        <div style="font-size:13px;font-weight:700;color:#111;margin-bottom:12px;">🎯 Activity Participation</div>
+        <div style="display:flex;align-items:center;gap:16px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
+            <input type="radio" name="participated" value="yes" 
+                   {% if student and student.participation > 50 %}checked{% else %}checked{% endif %} />
+            <span>Yes</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;">
+            <input type="radio" name="participated" value="no" 
+                   {% if student and student.participation <= 50 %}checked{% endif %} />
+            <span>No</span>
+          </label>
+          <div class="hint" style="font-size:12px;color:#666;">Did the student participate in classroom activities?</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-info" style="margin-top:20px;">
+      Performance (percentage, grade, pass/fail) will be calculated by the ML model
+      after you click <strong>Predict Performance</strong> on the student record.
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:20px;padding-top:20px;border-top:1px solid #f1f5f9;">
+      <a href="{{ url_for('students') }}" class="btn btn-outline">Cancel</a>
+      <button type="submit" class="btn btn-primary">
+        {{ 'Save Changes' if student else 'Add Student' }}
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Degree subjects data for JS -->
+<script>
+const DEGREES_DATA = {{ DEGREES | tojson }};
+const currentMarks = {{ (student.marks | tojson) if student else '{}' }};
+
+function validateInputField(input) {
+  let message = '';
+  if (input.id === 'name') {
+    const trimmed = input.value.trim();
+    if (!trimmed) {
+      message = 'Full name is required.';
+    } else if (!/^[a-zA-Z\s]+$/.test(trimmed)) {
+      message = 'Name can only contain letters and spaces.';
+    }
+  } else if (input.id === 'attendance') {
+    const value = Number(input.value);
+    if (input.value === '') {
+      message = 'Attendance is required.';
+    } else if (isNaN(value) || value < 0 || value > 100) {
+      message = 'Attendance must be between 0 and 100.';
+    } else if (value < 75) {
+      message = 'Attendance should be at least 75% for a valid prediction.';
+    }
+  } else if (input.type === 'number') {
+    const value = Number(input.value);
+    if (input.value === '') {
+      message = 'This field is required.';
+    } else if (isNaN(value) || value < Number(input.min) || value > Number(input.max)) {
+      message = `Enter a number between ${input.min} and ${input.max}.`;
+    }
+  }
+
+  input.setCustomValidity(message);
+  if (message) {
+    input.style.borderColor = '#dc2626';
+  } else {
+    input.style.borderColor = '';
+  }
+  return !message;
+}
+
+function attachValidationListeners() {
+  const inputs = document.querySelectorAll('#studentForm input[type="number"], #studentForm input[type="text"]');
+  inputs.forEach(input => {
+    input.addEventListener('input', () => validateInputField(input));
+    input.addEventListener('blur', () => validateInputField(input));
+  });
+}
+
+function updateSubjects(degree, semester) {
+  const info = DEGREES_DATA[degree];
+  if (!info) return;
+  const subjects = info.subjectsBySemester?.[String(semester)] || [];
+
+  // Update 1st Internal grid
+  const firstGrid = document.getElementById('firstInternalGrid');
+  firstGrid.innerHTML = '';
+  for (const subj of subjects) {
+    const existingVal = currentMarks['1st_Internal_' + subj] ?? 0;
+    firstGrid.innerHTML += `
+      <div class="subject-box">
+        <label>${subj}</label>
+        <input type="number" id="first_${subj}" name="first_internal_${subj}" min="0" max="100" value="${existingVal}" placeholder="0-100" />
+      </div>`;
+  }
+
+  // Update 2nd Internal grid
+  const secondGrid = document.getElementById('secondInternalGrid');
+  secondGrid.innerHTML = '';
+  for (const subj of subjects) {
+    const existingVal = currentMarks['2nd_Internal_' + subj] ?? 0;
+    secondGrid.innerHTML += `
+      <div class="subject-box">
+        <label>${subj}</label>
+        <input type="number" id="second_${subj}" name="second_internal_${subj}" min="0" max="100" value="${existingVal}" placeholder="0-100" />
+      </div>`;
+  }
+
+  attachValidationListeners();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const degree = document.getElementById('degree').value;
+  const semester = document.getElementById('semester').value;
+  updateSubjects(degree, semester);
+  attachValidationListeners();
+
+  document.getElementById('studentForm').addEventListener('submit', function (event) {
+    const inputs = this.querySelectorAll('#studentForm input[type="number"], #studentForm input[type="text"]');
+    let valid = true;
+    inputs.forEach(input => {
+      if (!validateInputField(input)) {
+        valid = false;
+      }
+    });
+    if (!valid) {
+      event.preventDefault();
+      event.stopPropagation();
+      alert('Please fix the highlighted fields before submitting.');
+    }
+  });
+});
+</script>
+{% endblock %}

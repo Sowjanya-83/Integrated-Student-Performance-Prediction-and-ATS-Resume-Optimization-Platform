@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Resume Review — ATS Recommendation{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Resume Review</h1>
+    <p class="page-sub" style="color: #4f46e5; font-weight: 700; margin-top: 4px;">Upload your resume and get targeted ATS feedback for your chosen role.</p>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:28px;">
+  <h3 style="font-size:20px;font-weight:800;margin-bottom:20px;color:#1f2937;">📄 ATS Resume Review</h3>
+  <p style="font-size:15px;line-height:1.7;color:#374151;margin-bottom:20px;">Choose a target role, upload your resume, and receive a score plus skill recommendations to improve your fit.</p>
+  {% if resume_path %}
+  <div style="margin-bottom:18px;font-size:14px;color:#0f172a;">
+    Last uploaded resume:
+    <a href="{{ url_for('static', filename=resume_path) }}" target="_blank" style="color:#4338ca;font-weight:700;">View resume</a>
+  </div>
+  {% endif %}
+  <form action="{{ url_for('student_resume') }}" method="POST" enctype="multipart/form-data" style="display:grid;grid-template-columns:1fr;gap:14px;">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+      <label for="target_role" style="font-size:14px;color:#334155;font-weight:700;min-width:140px;">Applying for role:</label>
+      <select id="target_role" name="target_role" required style="flex:1;min-width:220px;padding:12px;border-radius:12px;border:1px solid rgba(148,163,184,0.6);background:#ffffff;">
+        <option value="">Select your target role</option>
+        <option value="Software Developer">Software Developer</option>
+        <option value="Data Analyst">Data Analyst</option>
+        <option value="Business Analyst">Business Analyst</option>
+        <option value="Marketing Executive">Marketing Executive</option>
+        <option value="Accountant">Accountant</option>
+        <option value="HR Executive">HR Executive</option>
+        <option value="Content Writer">Content Writer</option>
+        <option value="Product Coordinator">Product Coordinator</option>
+      </select>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+      <input type="file" name="resume_file" accept=".pdf,.doc,.docx" style="flex:1;min-width:220px;padding:12px;border-radius:12px;border:1px solid rgba(148,163,184,0.6);background:#ffffff;" required>
+      <button type="submit" class="btn btn-primary" style="padding:14px 22px;border:none;border-radius:12px;background:#4f46e5;color:white;font-weight:700;cursor:pointer;">Upload Resume</button>
+    </div>
+  </form>
+</div>
+
+{% if resume_review_ready and resume_target_role %}
+<div class="card recommendation-card" style="margin-bottom:28px;padding:20px;border-radius:18px;background:#ffffff;border:1px solid rgba(99,102,241,0.2);box-shadow:0 20px 50px rgba(99,102,241,0.08);">
+  <div class="recommendation-header" style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap;">
+    <div>
+      <div style="font-size:15px;color:#1e3a8a;font-weight:700;margin-bottom:8px;">Selected role</div>
+      <div style="font-size:20px;font-weight:800;color:#111827;">{{ resume_target_role }}</div>
+    </div>
+    {% if resume_score is not none %}
+    <div class="resume-score-badge" style="min-width:120px;padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,#4f46e5,#818cf8);color:white;font-weight:700;text-align:center;box-shadow:0 14px 36px rgba(79,70,229,0.28);">
+      <div style="font-size:12px;opacity:.85;letter-spacing:.8px;">ATS Resume Score</div>
+      <div style="font-size:26px;letter-spacing:0.8px;margin:8px 0;">{{ resume_score }}%</div>
+      <div style="font-size:12px;opacity:.85;">{{ resume_score_label }}</div>
+    </div>
+    {% endif %}
+  </div>
+  <div class="recommendation-text" style="font-size:15px;color:#475569;line-height:1.8;margin-bottom:18px;">{{ resume_role_recommendation }}</div>
+  {% if resume_role_skills %}
+  <div style="font-size:14px;color:#334155;font-weight:700;margin-bottom:10px;">Top skills to improve</div>
+  <ul style="margin:0;padding-left:22px;color:#475569;font-size:14px;line-height:1.8;">
+    {% for skill in resume_role_skills %}
+    <li>{{ skill }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

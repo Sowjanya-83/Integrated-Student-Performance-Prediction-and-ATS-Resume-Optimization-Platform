@@ -1,0 +1,350 @@
+{% extends "base.html" %}
+{% block title %}Dashboard —  STUDENT PERFORMANCE PREDICTION{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-sub" style="color: #4f46e5; font-weight: 700; margin-top: 4px;">👤 Welcome, {{ username }}</p>
+  </div>
+</div>
+
+<!-- Degree Category Cards - Click to see details -->
+<div class="card" style="margin-bottom:28px;background:linear-gradient(135deg, #ffffff 0%, #fafbfc 100%);border:2px solid rgba(79, 70, 229, 0.1);">
+  <h3 style="font-size:20px;font-weight:800;margin-bottom:20px;background:linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;display:flex;align-items:center;gap:8px;"><span>🎓</span> Browse by Degree & Year</h3>
+  <div class="branch-grid">
+    {% set branch_order = ['BA','BCA','BBA','BSC','BCOM'] %}
+    {% for branch in branch_order %}
+      {% set branch_data = (deg_summary | selectattr('degree','equalto',branch) | list | first) if deg_summary else {} %}
+      <div class="branch-card branch-card--{{ branch }}" onclick="showBranch('{{ branch }}')" style="cursor:pointer;">
+        <div class="branch-card-header">
+          <div class="branch-badge badge-{{ branch }}">{{ branch }}</div>
+          <div class="branch-name">{{ branch_data.fullName if branch_data else 'Unknown Degree' }}</div>
+        </div>
+        <div class="branch-stat">
+          <div class="branch-stat-item">
+            <div class="branch-stat-label">Students</div>
+            <div class="branch-stat-value">{{ branch_data.total if branch_data else 0 }}</div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- All Branches Semester-wise Students -->
+<div class="card" style="margin-bottom:28px;background:linear-gradient(135deg, #ffffff 0%, #fafbfc 100%);border:2px solid rgba(79, 70, 229, 0.1);">
+  <h3 style="font-size:20px;font-weight:800;margin-bottom:20px;background:linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;display:flex;align-items:center;gap:8px;">All Branches Semester-wise Students</h3>
+  <div id="branch-results">
+  {% for branch in branch_order %}
+    <div class="branch-section" id="branch-{{ branch }}" style="display:none;">
+      <h4 class="branch-title branch-title--{{ branch }}">{{ branch }} Students</h4>
+      {% set branch_students = students_by_degree[branch] if branch in students_by_degree else [] %}
+      <div class="branch-tabs" id="branch-tabs-{{ branch }}">
+        <button type="button" class="branch-tab active" data-sem="all" onclick="showSemester('{{ branch }}', 'all')">All</button>
+        {% for sem in range(1,7) %}
+          <button type="button" class="branch-tab" data-sem="{{ sem }}" onclick="showSemester('{{ branch }}', {{ sem }})">Sem {{ sem }}</button>
+        {% endfor %}
+      </div>
+      <!-- All students panel -->
+      <div class="sem-table-panel" id="branch-{{ branch }}-sem-all">
+        <div class="sem-block">
+          <div class="sem-title">All Semesters — {{ branch_students | length }} students</div>
+          {% if branch_students %}
+          <div class="sem-table-wrapper">
+            <table class="sem-table">
+              <thead>
+                <tr>
+                  <th>Enroll No.</th>
+                  <th>Name</th>
+                  <th>Semester</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for student in (branch_students | selectattr('enrollment_number')) | sort(attribute='enrollment_number') %}
+                <tr>
+                  <td>{{ student.enrollment_number }}</td>
+                  <td><a href="{{ url_for('student_detail', student_id=student.id) }}" class="student-link">{{ student.name }}</a></td>
+                  <td>{{ student.semester }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="sem-empty">No students</div>
+          {% endif %}
+        </div>
+      </div>
+      <!-- Individual semester panels -->
+      {% for sem in range(1,7) %}
+        {% set sem_students = branch_students | selectattr('semester','equalto',sem|string) | list %}
+        <div class="sem-table-panel hidden" id="branch-{{ branch }}-sem-{{ sem }}">
+          <div class="sem-block">
+            <div class="sem-title">Semester {{ sem }} — {{ sem_students | length }} students</div>
+            {% if sem_students %}
+            <div class="sem-table-wrapper">
+              <table class="sem-table">
+                <thead>
+                  <tr>
+                    <th>Enroll No.</th>
+                    <th>Name</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for student in (sem_students | selectattr('enrollment_number')) | sort(attribute='enrollment_number') %}
+                  <tr>
+                    <td>{{ student.enrollment_number }}</td>
+                    <td><a href="{{ url_for('student_detail', student_id=student.id) }}" class="student-link">{{ student.name }}</a></td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <div class="sem-empty">No students</div>
+            {% endif %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% endfor %}
+  </div>
+</div>
+
+<style>
+.branch-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:20px;
+  padding:12px;
+}
+.branch-card {
+  border-radius:24px;
+  border:1px solid rgba(15,23,42,0.08);
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  padding:24px;
+  background:#ffffff;
+  box-shadow:0 20px 40px rgba(15,23,42,0.08);
+}
+.branch-card-header {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  gap:16px;
+}
+.branch-badge {
+  min-width:100px;
+  min-height:72px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  border-radius:20px;
+  font-size:1.5rem;
+  font-weight:800;
+  color:#ffffff;
+  box-shadow:0 14px 30px rgba(15,23,42,0.12);
+}
+.badge-BA { background:linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%); }
+.badge-BCA { background:linear-gradient(135deg, #2563eb 0%, #1e40af 100%); }
+.badge-BBA { background:linear-gradient(135deg, #16a34a 0%, #047857 100%); }
+.badge-BSC { background:linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); }
+.badge-BCOM { background:linear-gradient(135deg, #d97706 0%, #b45309 100%); }
+.branch-name {
+  font-size:1rem;
+  font-weight:700;
+  color:#111827;
+  line-height:1.3;
+  max-width:calc(100% - 120px);
+}
+.branch-stat {
+  margin-top:18px;
+}
+.branch-stat-item {
+  background:#f8fafc;
+  border-radius:18px;
+  padding:18px;
+  text-align:center;
+}
+.branch-stat-label {
+  font-size:0.78rem;
+  color:#64748b;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.12em;
+}
+.branch-stat-value {
+  margin-top:10px;
+  font-size:1.75rem;
+  font-weight:800;
+  color:#111827;
+}
+.branch-section {
+  margin-bottom:32px;
+}
+.branch-title {
+  font-size:1.25rem;
+  font-weight:800;
+  margin-bottom:16px;
+  color:#111827;
+}
+.branch-title--BA { color:#7c3aed; }
+.branch-title--BCA { color:#2563eb; }
+.branch-title--BBA { color:#16a34a; }
+.branch-title--BSC { color:#dc2626; }
+.branch-title--BCOM { color:#d97706; }
+.sem-block {
+  background:#f8fafc;
+  border:1px solid rgba(15,23,42,0.08);
+  border-radius:12px;
+  padding:16px;
+  margin-bottom:12px;
+}
+.sem-title {
+  font-size:1rem;
+  font-weight:700;
+  color:#111827;
+  margin-bottom:8px;
+}
+.branch-tabs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-bottom:18px;
+}
+.branch-tab {
+  background:#eff6ff;
+  color:#1e3a8a;
+  border:none;
+  border-radius:999px;
+  padding:10px 16px;
+  font-size:0.95rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:background 0.2s ease, color 0.2s ease;
+}
+.branch-tab.active,
+.branch-tab:hover {
+  background:#2563eb;
+  color:#ffffff;
+}
+.sem-table-wrapper {
+  overflow-x:auto;
+}
+.sem-table {
+  width:100%;
+  border-collapse:collapse;
+  background:#ffffff;
+  box-shadow:0 2px 8px rgba(15,23,42,0.06);
+  border-radius:8px;
+  overflow:hidden;
+}
+.sem-table th,
+.sem-table td {
+  padding:14px 16px;
+  border:none;
+  text-align:left;
+  font-size:0.96rem;
+}
+.sem-table th {
+  background:linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+  color:#ffffff;
+  font-weight:700;
+  letter-spacing:0.02em;
+}
+.sem-table tbody tr {
+  border-bottom:1px solid rgba(15,23,42,0.06);
+  transition:background 0.15s ease;
+}
+.sem-table tbody tr:hover {
+  background:#f8fafc;
+}
+.sem-table tbody tr:last-child {
+  border-bottom:none;
+}
+.student-link {
+  color:#2563eb;
+  text-decoration:none;
+}
+.student-link:hover {
+  text-decoration:underline;
+}
+.sem-empty {
+  color:#64748b;
+  font-size:0.95rem;
+}
+.hidden {
+  display:none;
+}
+.branch-detail-line {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:14px 0;
+  border-bottom:1px solid rgba(15,23,42,0.08);
+  color:#334155;
+  font-weight:700;
+}
+.branch-detail-line:last-child {
+  border-bottom:none;
+}
+@media (max-width: 900px) {
+  .branch-grid { grid-template-columns:1fr; }
+}
+@media (max-width: 640px) {
+  .flip-card-inner { height:auto; }
+  .flip-card-face { position:relative; }
+  .branch-card-header { flex-direction:column; }
+  .branch-name { max-width:100%; }
+}
+</style>
+
+
+
+
+
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.barLabels = {{ bar_labels | safe }};
+window.barData = {{ bar_data | safe }};
+
+function showBranch(branch) {
+  // Hide all branch sections
+  const branches = ['BA', 'BCA', 'BBA', 'BSC', 'BCOM'];
+  branches.forEach(b => {
+    const el = document.getElementById('branch-' + b);
+    if (el) el.style.display = 'none';
+  });
+  // Show the selected branch and scroll to it
+  const selected = document.getElementById('branch-' + branch);
+  if (selected) {
+    selected.style.display = 'block';
+    selected.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function showSemester(branch, sem) {
+  const tabContainer = document.getElementById('branch-tabs-' + branch);
+  if (tabContainer) {
+    tabContainer.querySelectorAll('.branch-tab').forEach(button => {
+      button.classList.toggle('active', button.dataset.sem === String(sem));
+    });
+  }
+  const panels = document.querySelectorAll(`#branch-${branch} .sem-table-panel`);
+  panels.forEach(panel => panel.classList.add('hidden'));
+  const selectedPanel = document.getElementById(`branch-${branch}-sem-${sem}`);
+  if (selectedPanel) {
+    selectedPanel.classList.remove('hidden');
+  }
+}
+</script>
+{% endblock %}

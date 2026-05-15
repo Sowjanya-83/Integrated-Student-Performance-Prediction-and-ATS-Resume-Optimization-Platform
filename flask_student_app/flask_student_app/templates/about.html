@@ -1,0 +1,592 @@
+{% extends "base.html" %}
+
+{% block title %}
+Student Performance Prediction Platform
+{% endblock %}
+
+{% block head %}
+<style>
+
+.sidebar{
+    display:none !important;
+}
+
+.main{
+    margin-left:0 !important;
+    padding:0 !important;
+}
+
+body{
+    background:
+    radial-gradient(circle at top left, rgba(59,130,246,0.18), transparent 30%),
+    radial-gradient(circle at bottom right, rgba(99,102,241,0.15), transparent 30%),
+    linear-gradient(135deg,#020617,#0f172a,#111827);
+    color:white;
+    overflow-x:hidden;
+    font-family:'Segoe UI',sans-serif;
+}
+
+/* HERO SECTION */
+
+.hero{
+    min-height:100vh;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    align-items:center;
+    gap:4rem;
+    padding:5rem 4rem;
+}
+
+/* LEFT SIDE */
+
+.main-title-box{
+    background:linear-gradient(
+        135deg,
+        rgba(37,99,235,0.25),
+        rgba(59,130,246,0.18)
+    );
+
+    border:1px solid rgba(96,165,250,0.25);
+
+    padding:1.8rem;
+    border-radius:28px;
+
+    backdrop-filter:blur(15px);
+
+    box-shadow:
+    0 20px 50px rgba(37,99,235,0.18);
+
+    margin-bottom:2rem;
+}
+
+.main-title-box h1{
+
+    font-size:clamp(1.5rem, 2.8vw, 2.6rem);
+
+    line-height:1.4;
+
+    font-weight:800;
+
+    background:linear-gradient(
+        to right,
+        #60a5fa,
+        #bfdbfe,
+        #ffffff
+    );
+
+    -webkit-background-clip:text;
+    -webkit-text-fill-color:transparent;
+
+    text-shadow:0 0 30px rgba(59,130,246,0.30);
+
+    word-break:break-word;
+}
+
+.hero-text p{
+    color:#cbd5e1;
+    font-size:1rem;
+    line-height:2;
+    max-width:650px;
+}
+
+/* BUTTONS */
+
+.hero-buttons{
+    display:flex;
+    gap:1rem;
+    margin-top:2rem;
+    flex-wrap:wrap;
+}
+
+.hero-buttons a{
+    padding:0.9rem 1.8rem;
+    border-radius:999px;
+    text-decoration:none;
+    font-weight:bold;
+    transition:0.3s ease;
+    font-size:0.95rem;
+}
+
+.btn-primary{
+    background:linear-gradient(135deg,#2563eb,#3b82f6);
+    color:white;
+    box-shadow:0 15px 40px rgba(59,130,246,0.35);
+}
+
+.btn-primary:hover{
+    transform:translateY(-5px);
+    box-shadow:0 20px 50px rgba(59,130,246,0.45);
+}
+
+.btn-secondary{
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.1);
+    color:white;
+}
+
+.btn-secondary:hover{
+    background:rgba(255,255,255,0.15);
+}
+
+/* RIGHT PANEL */
+
+.ai-panel{
+    height:520px;
+    border-radius:35px;
+    background:rgba(59,130,246,0.05);
+    border:1px solid rgba(59,130,246,0.12);
+    position:relative;
+    overflow:hidden;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    backdrop-filter:blur(15px);
+    box-shadow:0 25px 80px rgba(59,130,246,0.18);
+}
+
+/* EDUCATION BACKGROUND */
+
+.education-background{
+    position:relative;
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+/* FLOATING CIRCLES */
+
+.book-circle{
+    position:absolute;
+    width:85px;
+    height:85px;
+    border-radius:50%;
+
+    background:rgba(59,130,246,0.15);
+
+    border:1px solid rgba(147,197,253,0.25);
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    font-size:2rem;
+
+    backdrop-filter:blur(10px);
+
+    animation:floatCircle 6s ease-in-out infinite;
+}
+
+/* POSITIONS */
+
+.book-circle:nth-child(1){
+    top:10%;
+    left:15%;
+}
+
+.book-circle:nth-child(2){
+    top:18%;
+    right:15%;
+    animation-delay:1s;
+}
+
+.book-circle:nth-child(3){
+    bottom:15%;
+    left:18%;
+    animation-delay:2s;
+}
+
+.book-circle:nth-child(4){
+    bottom:12%;
+    right:18%;
+    animation-delay:3s;
+}
+
+.book-circle:nth-child(5){
+    top:42%;
+    left:42%;
+    width:65px;
+    height:65px;
+    animation-delay:1.5s;
+}
+
+/* CENTER */
+
+.education-center{
+    width:230px;
+    height:230px;
+    border-radius:50%;
+
+    background:linear-gradient(
+        135deg,
+        rgba(37,99,235,0.4),
+        rgba(59,130,246,0.15)
+    );
+
+    border:2px solid rgba(147,197,253,0.25);
+
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    position:relative;
+
+    box-shadow:
+    0 0 60px rgba(59,130,246,0.25);
+}
+
+.education-icon{
+    font-size:4.5rem;
+    z-index:2;
+}
+
+.center-glow{
+    position:absolute;
+
+    width:160px;
+    height:160px;
+
+    border-radius:50%;
+
+    background:rgba(59,130,246,0.25);
+
+    filter:blur(40px);
+
+    animation:pulseGlow 3s infinite;
+}
+
+/* ANIMATIONS */
+
+@keyframes floatCircle{
+
+    0%,100%{
+        transform:translateY(0px);
+    }
+
+    50%{
+        transform:translateY(-18px);
+    }
+
+}
+
+@keyframes pulseGlow{
+
+    0%,100%{
+        transform:scale(1);
+        opacity:0.8;
+    }
+
+    50%{
+        transform:scale(1.15);
+        opacity:0.5;
+    }
+
+}
+
+/* FEATURES SECTION */
+
+.features-section{
+    padding:2rem 4rem 5rem;
+}
+
+.section-title{
+    text-align:center;
+    margin-bottom:3rem;
+}
+
+.section-title h2{
+    font-size:2.5rem;
+    color:#60a5fa;
+    margin-bottom:1rem;
+}
+
+.section-title p{
+    color:#cbd5e1;
+}
+
+.features{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(260px,1fr));
+    gap:2rem;
+}
+
+.feature-card{
+    background:rgba(59,130,246,0.05);
+    border:1px solid rgba(59,130,246,0.12);
+    border-radius:30px;
+    padding:2rem;
+    transition:0.4s;
+    backdrop-filter:blur(12px);
+    position:relative;
+    overflow:hidden;
+}
+
+.feature-card::before{
+    content:'';
+    position:absolute;
+    top:0;
+    left:-100%;
+    width:100%;
+    height:100%;
+    background:linear-gradient(
+        90deg,
+        transparent,
+        rgba(255,255,255,0.1),
+        transparent
+    );
+    transition:.7s;
+}
+
+.feature-card:hover::before{
+    left:100%;
+}
+
+.feature-card:hover{
+    transform:translateY(-10px);
+    box-shadow:0 25px 50px rgba(59,130,246,0.25);
+}
+
+.feature-card .icon{
+    font-size:2.8rem;
+    margin-bottom:1rem;
+}
+
+.feature-card h3{
+    margin-bottom:1rem;
+    color:#93c5fd;
+    font-size:1.2rem;
+}
+
+.feature-card p{
+    color:#cbd5e1;
+    line-height:1.8;
+    font-size:0.95rem;
+}
+
+/* FOOTER */
+
+.footer{
+    text-align:center;
+    padding:2rem;
+    border-top:1px solid rgba(255,255,255,0.08);
+    color:#94a3b8;
+    font-size:0.95rem;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:950px){
+
+.hero{
+    grid-template-columns:1fr;
+    text-align:center;
+}
+
+.main-title-box h1{
+    font-size:clamp(1.4rem, 4vw, 2.2rem);
+}
+
+.hero-buttons{
+    justify-content:center;
+}
+
+.features{
+    grid-template-columns:repeat(2,minmax(260px,1fr));
+}
+
+}
+
+@media(max-width:650px){
+
+.hero{
+    padding:4rem 2rem;
+}
+
+.features{
+    grid-template-columns:1fr;
+}
+
+.main-title-box h1{
+    font-size:1.3rem;
+    line-height:1.5;
+}
+
+.features-section{
+    padding:2rem;
+}
+
+.ai-panel{
+    height:450px;
+}
+
+.hero-text p{
+    font-size:0.95rem;
+}
+
+}
+
+</style>
+{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+
+    <div class="hero-text">
+
+        <div class="main-title-box">
+
+            <h1>
+                Integrated Student Performance Prediction 
+                and ATS Resume Optimization Platform
+            </h1>
+
+        </div>
+
+        <p>
+            This intelligent educational platform uses Artificial Intelligence
+            and Machine Learning techniques to predict student academic
+            performance, analyze learning behavior, and optimize resumes
+            for career opportunities through ATS-based evaluation systems.
+        </p>
+
+        <div class="hero-buttons">
+
+            <a href="{{ url_for('login') }}" class="btn-primary">
+                Explore Platform
+            </a>
+
+            <a href="#features" class="btn-secondary">
+                View Features
+            </a>
+
+        </div>
+
+    </div>
+
+    <!-- RIGHT SIDE -->
+
+    <div class="ai-panel">
+
+        <div class="education-background">
+
+            <div class="book-circle">📘</div>
+            <div class="book-circle">🎓</div>
+            <div class="book-circle">📚</div>
+            <div class="book-circle">🧠</div>
+            <div class="book-circle">🤖</div>
+
+            <div class="education-center">
+
+                <div class="center-glow"></div>
+
+                <div class="education-icon">
+                    🎯
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+<!-- FEATURES SECTION -->
+
+<section class="features-section" id="features">
+
+    <div class="section-title">
+
+        <h2>Platform Features</h2>
+
+        <p>
+            To design a system that evaluates and predicts student academic performance.
+        </p>
+
+    </div>
+
+    <div class="features">
+
+        <div class="feature-card">
+
+            <div class="icon">📈</div>
+
+            <h3>Academic Performance Prediction</h3>
+
+            <p>
+                To design a system that evaluates and predicts student academic performance.
+            </p>
+
+        </div>
+
+        <div class="feature-card">
+
+            <div class="icon">🧮</div>
+
+            <h3>Automatic Grade Calculation</h3>
+
+            <p>
+                To automatically compute percentage, assign grades, and determine pass or fail results.
+            </p>
+
+        </div>
+
+        <div class="feature-card">
+
+            <div class="icon">🔎</div>
+
+            <h3>Search Functionality</h3>
+
+            <p>
+                To provide quick and easy search functionality for retrieving student information.
+            </p>
+
+        </div>
+
+        <div class="feature-card">
+
+            <div class="icon">🤖</div>
+
+            <h3>AI Assistant Recommendations</h3>
+
+            <p>
+                To develop an AI assistant that retrieves data and provides recommendation tips for students who have failed to improve their performance.
+            </p>
+
+        </div>
+
+        <div class="feature-card">
+
+            <div class="icon">📄</div>
+
+            <h3>ATS Resume Evaluation</h3>
+
+            <p>
+                To implement an ATS-based resume evaluation system that analyzes resumes, provides a score, and suggests skills for improvement.
+            </p>
+
+        </div>
+
+        <div class="feature-card">
+
+            <div class="icon">📑</div>
+
+            <h3>Performance Reporting</h3>
+
+            <p>
+                To generate detailed reports that give administrators insight into student performance trends and outcomes.
+            </p>
+
+        </div>
+
+    </div>
+
+</section>
+
+<div class="footer">
+    © 2026 Student Performance Prediction Platform
+</div>
+
+{% endblock %}

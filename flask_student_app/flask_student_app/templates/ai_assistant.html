@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% block title %}AI Assistant —  STUDENT PERFORMANCE PREDICTION{% endblock %}
+
+{% block content %}
+<style>
+  .ai-page {
+    background: #f4f7fb;
+    padding: 24px 0 32px;
+  }
+  .page-header {
+    max-width: 840px;
+    margin: 0 auto 18px;
+    text-align: center;
+  }
+  .page-title {
+    font-size: 2.2rem;
+    color: #111827;
+    margin-bottom: 6px;
+  }
+  .page-sub {
+    color: #4b5563;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .ai-card {
+    max-width: 840px;
+    margin: 0 auto;
+    background: #ffffff;
+    border-radius: 24px;
+    border: 1px solid rgba(148,163,184,0.18);
+    box-shadow: 0 20px 42px rgba(15,23,42,0.08);
+    overflow: hidden;
+  }
+  .ai-card-header {
+    padding: 24px 28px 16px;
+    background: linear-gradient(90deg, rgba(59,130,246,0.12), rgba(148,163,184,0.05));
+  }
+  .ai-card-header h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: #1e293b;
+  }
+  .ai-card-header p {
+    margin: 10px 0 0;
+    color: #475569;
+    font-size: 0.97rem;
+    line-height: 1.7;
+  }
+  .chat-box {
+    padding: 22px 24px 18px;
+    display: grid;
+    gap: 18px;
+  }
+  .hint-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: -4px;
+  }
+  .hint-chip {
+    background: #eef2ff;
+    color: #1d4ed8;
+    border-radius: 999px;
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    border: 1px solid rgba(59,130,246,0.16);
+  }
+  .chat-messages {
+    min-height: 280px;
+    max-height: 400px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-right: 4px;
+  }
+  .message {
+    max-width: 78%;
+    padding: 14px 16px;
+    border-radius: 18px;
+    line-height: 1.7;
+    word-break: break-word;
+    font-size: 0.96rem;
+  }
+  .message-bot {
+    align-self: flex-start;
+    background: #eef2ff;
+    border: 1px solid rgba(59,130,246,0.16);
+    color: #0f172a;
+  }
+  .message-user {
+    align-self: flex-end;
+    background: #2563eb;
+    color: #ffffff;
+  }
+  .chat-input-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+  }
+  .chat-input-row input {
+    width: 100%;
+    padding: 14px 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(148,163,184,0.2);
+    box-shadow: inset 0 2px 8px rgba(15,23,42,0.04);
+    font-size: 0.96rem;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .chat-input-row input:focus {
+    border-color: rgba(59,130,246,0.7);
+    box-shadow: inset 0 2px 10px rgba(59,130,246,0.12);
+  }
+  .chat-input-row button {
+    border-radius: 999px;
+    border: none;
+    padding: 14px 24px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: #ffffff;
+    box-shadow: 0 12px 24px rgba(37,99,235,0.2);
+    cursor: pointer;
+  }
+  .chat-input-row button:hover {
+    transform: translateY(-1px);
+  }
+  .panel {
+    display: none;
+    margin-top: 12px;
+  }
+  .panel h4 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+    color: #111827;
+  }
+  .panel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel-item {
+    background: #f8fafc;
+    border: 1px solid rgba(148,163,184,0.16);
+    border-radius: 18px;
+    padding: 14px 16px;
+  }
+</style>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">AI Assistant</h1>
+    <p class="page-sub">Ask natural language questions about student data.</p>
+  </div>
+</div>
+
+<div class="ai-card">
+  <div class="ai-card-header">
+    <h2>Chat with student performance insights</h2>
+    <p>Use the assistant to ask about grades, predictions, attendance, and key student trends.</p>
+  </div>
+  <div class="chat-box">
+    <div class="hint-row">
+      <span class="hint-chip">Top performers</span>
+      <span class="hint-chip">Pass/fail trends</span>
+      <span class="hint-chip">Attendance alerts</span>
+    </div>
+    <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-input-row">
+      <input type="text" id="chatInput" placeholder="Ask about your students…" onkeypress="if(event.key==='Enter')sendQuery()" />
+      <button class="btn btn-primary" onclick="sendQuery()">Send</button>
+    </div>
+  </div>
+  <div id="studentPanel" class="panel">
+    <h4>Referenced Students</h4>
+    <div id="studentCards" class="panel-list"></div>
+  </div>
+  <div id="recommendationsPanel" class="panel">
+    <h4>Recommendations for Failed Students</h4>
+    <div id="recommendationsCards" class="panel-list"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function sendQuery() {
+  const input = document.getElementById('chatInput');
+  const query = input.value.trim();
+  if (!query) return;
+
+  addMessage(query, 'user');
+  input.value = '';
+  addMessage('Thinking…', 'bot', 'thinking');
+
+  try {
+    const res = await fetch('/ai/query', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query }),
+    });
+    const data = await res.json();
+
+    document.getElementById('thinking')?.remove();
+    addMessage(data.answer || data.error, 'bot');
+
+    if (data.students && data.students.length > 0) {
+      showStudents(data.students);
+    }
+    
+    if (data.recommendations && Object.keys(data.recommendations).length > 0) {
+      showRecommendations(data.recommendations);
+    }
+  } catch (e) {
+    document.getElementById('thinking')?.remove();
+    addMessage('Error: Could not reach the server.', 'bot');
+  }
+}
+
+function addMessage(text, type, id = null) {
+  const box = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `message message-${type}`;
+  if (id) div.id = id;
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function showStudents(students) {
+  const panel = document.getElementById('studentPanel');
+  const cards = document.getElementById('studentCards');
+  panel.style.display = 'block';
+  cards.innerHTML = '';
+
+  for (const s of students) {
+    const statusBadge = s.is_predicted
+      ? `<span class="badge ${s.result === 'Pass' ? 'badge-pass' : 'badge-fail'}">${s.result}</span>`
+      : '<span class="pending-badge">⏳ Prediction Pending</span>';
+
+    const gradeBadge = s.grade ? `<span class="badge badge-${s.grade}">${s.grade}</span>` : '';
+    const predictedDetails = s.is_predicted
+      ? `<div style="display:flex;flex-wrap:wrap;gap:12px;">
+           <span style="font-size:13px;color:#1f2937;">Score: <strong>${s.percentage ?? '-'}%</strong></span>
+           <span style="font-size:13px;color:#1f2937;">Grade: <strong>${s.grade || '-'}</strong></span>
+           <span style="font-size:13px;color:#1f2937;">Behavior: <strong>${s.behavior_score ?? '-'}%</strong></span>
+           <span style="font-size:13px;color:#1f2937;">Attendance: <strong>${s.attendance ?? '-'}%</strong></span>
+           <span style="font-size:13px;color:#1f2937;">Submission Rate: <strong>${s.assignment_submission_rate ?? '-'}%</strong></span>
+         </div>`
+      : '';
+
+    cards.innerHTML += `
+      <div class="card" style="padding:18px;display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <span class="badge badge-${s.degree}" style="min-width:50px;text-align:center;">${s.degree}</span>
+          <strong style="font-size:16px;">${s.name}</strong>
+          <span style="font-size:13px;color:#6b7280;">Sem ${s.semester}</span>
+          <span style="font-size:13px;color:#6b7280;">Enroll: ${s.enrollment_number || '-'}</span>
+          <div style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">${statusBadge}${gradeBadge}</div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;">
+          <div style="background:#f8fafc;padding:10px;border-radius:10px;">
+            <div style="font-size:12px;color:#6b7280;">Percentage</div>
+            <div style="font-size:15px;font-weight:700;color:#111827;">${s.percentage ?? '-'}%</div>
+          </div>
+          <div style="background:#f8fafc;padding:10px;border-radius:10px;">
+            <div style="font-size:12px;color:#6b7280;">Attendance</div>
+            <div style="font-size:15px;font-weight:700;color:#111827;">${s.attendance ?? '-'}%</div>
+          </div>
+          <div style="background:#f8fafc;padding:10px;border-radius:10px;">
+            <div style="font-size:12px;color:#6b7280;">Behavior</div>
+            <div style="font-size:15px;font-weight:700;color:#111827;">${s.behavior_score ?? '-'}%</div>
+          </div>
+          <div style="background:#f8fafc;padding:10px;border-radius:10px;">
+            <div style="font-size:12px;color:#6b7280;">Submission Rate</div>
+            <div style="font-size:15px;font-weight:700;color:#111827;">${s.assignment_submission_rate ?? '-'}%</div>
+          </div>
+        </div>
+        ${predictedDetails}
+        <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+          <a href="/students/${s.id}" class="btn btn-sm btn-outline">View</a>
+        </div>
+      </div>`;
+  }
+}
+
+function showRecommendations(recommendations) {
+  const panel = document.getElementById('recommendationsPanel');
+  const cards = document.getElementById('recommendationsCards');
+  panel.style.display = 'block';
+  cards.innerHTML = '';
+
+  for (const [studentId, recData] of Object.entries(recommendations)) {
+    const recItems = recData.recommendations.map(rec => `<li style="margin-bottom:6px;line-height:1.5;">${rec}</li>`).join('');
+    
+    cards.innerHTML += `
+      <div class="card" style="padding:16px;border-left:4px solid #dc2626;background:#fef2f2;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap;">
+          <span style="font-size:16px;font-weight:700;color:#dc2626;">${recData.student_name}</span>
+          <span class="badge badge-fail">Failed</span>
+          <span style="font-size:14px;color:#6b7280;">Score: <strong>${recData.percentage}%</strong></span>
+        </div>
+        <div style="background:white;padding:12px;border-radius:8px;">
+          <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:8px;">💡 Recommendations:</div>
+          <ul style="margin:0;padding-left:20px;color:#4b5563;font-size:13px;">
+            ${recItems}
+          </ul>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+          <a href="/students/${studentId}" class="btn btn-sm btn-outline">View Student</a>
+        </div>
+      </div>`;
+  }
+}
+</script>
+{% endblock %}

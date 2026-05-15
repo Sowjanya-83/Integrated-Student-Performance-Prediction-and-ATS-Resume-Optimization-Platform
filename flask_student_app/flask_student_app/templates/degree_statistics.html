@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Degree-wise Statistics — STUDENT PERFORMANCE PREDICTION{% endblock %}
+
+{% block head %}
+{% endblock %}
+
+{% block content %}
+
+
+<!-- Statistics Table -->
+{% if deg_summary %}
+<div class="card">
+  <h3 style="font-size:16px;font-weight:700;margin-bottom:20px;color:#1f2937;">📈 Detailed Statistics</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Degree</th>
+          <th>Full Name</th>
+          <th>Total Students</th>
+          <th>Pass Rate</th>
+          <th>Passed</th>
+          <th>Failed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in deg_summary %}
+        <tr>
+          <td><span class="badge badge-{{ d.degree }}">{{ d.degree }}</span></td>
+          <td><strong>{{ d.fullName }}</strong></td>
+          <td style="text-align:center;"><strong>{{ d.total }}</strong></td>
+          <td style="text-align:center;">
+            <strong {% if d.pass_rate >= 50 %}style="color:#059669;"{% else %}style="color:#dc2626;"{% endif %}>{{ d.pass_rate }}%</strong>
+          </td>
+          <td style="text-align:center;color:#059669;"><strong>{{ d.pass }}</strong></td>
+          <td style="text-align:center;color:#dc2626;"><strong>{{ d.fail }}</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const degreeData = {{ deg_summary | tojson }};
+
+function getYearColor(year) {
+  const colors = { 1: '#3b82f6', 2: '#10b981', 3: '#f59e0b' };
+  return colors[year] || '#6366f1';
+}
+
+function toggleDegreeDetails(degreeCode) {
+  const degree = degreeData.find(d => d.degree === degreeCode);
+  if (!degree) return;
+  
+  const title = document.getElementById('selectedDegreeTitle');
+  const content = document.getElementById('degreeDetailsContent');
+  const panel = document.getElementById('degreeDetailsPanel');
+  
+  title.textContent = `${degreeCode} – ${degree.fullName}`;
+  
+  // Create year-wise cards HTML
+  const yearsHTML = degree.years.map((yr, idx) => `
+    <div style="background:linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);padding:12px;border-radius:8px;border-left:4px solid ${getYearColor(yr.year)};">
+      <div style="font-size:12px;color:#6b7280;font-weight:600;">Year ${yr.year}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+        <div><span style="font-size:11px;color:#6b7280;">Students:</span><br><span style="font-size:16px;font-weight:700;">${yr.total}</span></div>
+        <div><span style="font-size:11px;color:#059669;">Pass Rate:</span><br><span style="font-size:16px;font-weight:700;color:#059669;">${yr.pass_rate}%</span></div>
+      </div>
+      <div style="margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:11px;">
+        <div><span style="color:#059669;">✓</span> ${yr.pass}</div>
+        <div><span style="color:#dc2626;">✕</span> ${yr.fail}</div>
+      </div>
+    </div>
+  `).join('');
+  
+  content.innerHTML = `
+    <div>
+      <h4 style="font-weight:700;margin-bottom:12px;">📊 Overall Statistics</h4>
+      <div style="display:grid;gap:12px;">
+        <div style="background:linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);padding:14px;border-radius:8px;border-left:4px solid #2563eb;">
+          <div style="font-size:12px;color:#6b7280;">Total Students</div>
+          <div style="font-size:28px;font-weight:700;color:#2563eb;margin-top:4px;">${degree.total}</div>
+        </div>
+        <div style="background:linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);padding:14px;border-radius:8px;border-left:4px solid #059669;">
+          <div style="font-size:12px;color:#047857;">Passed</div>
+          <div style="font-size:28px;font-weight:700;color:#059669;margin-top:4px;">${degree.pass}</div>
+        </div>
+        <div style="background:linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);padding:14px;border-radius:8px;border-left:4px solid #dc2626;">
+          <div style="font-size:12px;color:#991b1b;">Failed</div>
+          <div style="font-size:28px;font-weight:700;color:#dc2626;margin-top:4px;">${degree.fail}</div>
+        </div>
+        <div style="background:linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);padding:14px;border-radius:8px;border-left:4px solid #2563eb;">
+          <div style="font-size:12px;color:#1e40af;">Average Score</div>
+          <div style="font-size:28px;font-weight:700;color:#2563eb;margin-top:4px;">${degree.avg_pct}%</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h4 style="font-weight:700;margin-bottom:12px;">📈 Year-wise Breakdown</h4>
+      <div style="display:grid;gap:10px;">
+        ${yearsHTML}
+      </div>
+    </div>
+  `;
+  
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function closeDegreeDetails() {
+  document.getElementById('degreeDetailsPanel').style.display = 'none';
+}
+
+// Add hover effects to degree cards
+document.querySelectorAll('.degree-card').forEach(btn => {
+  btn.onmouseover = () => {
+    btn.style.transform = 'translateY(-4px)';
+    btn.style.boxShadow = '0 12px 20px -4px rgba(0,0,0,0.1)';
+    btn.style.borderColor = '#cbd5e1';
+  };
+  btn.onmouseout = () => {
+    btn.style.transform = 'translateY(0)';
+    btn.style.boxShadow = '0 4px 6px -1px rgba(0,0,0,0.05)';
+    btn.style.borderColor = '#e2e8f0';
+  };
+});
+</script>
+{% endblock %}

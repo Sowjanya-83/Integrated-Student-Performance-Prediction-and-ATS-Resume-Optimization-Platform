@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Students —  STUDENT PERFORMANCE PREDICTION{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Students</h1>
+    <p class="page-sub">Manage degree students — class-wise view</p>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;">
+    <a href="{{ url_for('add_student') }}" class="btn btn-primary">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add Student
+    </a>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="card" style="margin-bottom:20px;">
+  <form method="GET" style="display:flex;gap:12px;flex-wrap:wrap;">
+    <input type="text" name="search" value="{{ search }}" placeholder="Search by student name…" style="flex:1;min-width:200px;" />
+    <select name="degree" style="width:220px;">
+      <option value="">All Degrees</option>
+      {% for code, info in DEGREES.items() %}
+      <option value="{{ code }}" {% if degree_filter == code %}selected{% endif %}>{{ code }} – {{ info.fullName }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    {% if search or degree_filter %}
+    <a href="{{ url_for('students') }}" class="btn btn-outline">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+{% if ordered_groups %}
+  {% for degree, semesters in ordered_groups %}
+  <div class="card" style="margin-bottom:20px;padding:0;overflow:hidden;">
+    <!-- Degree header -->
+    <div class="deg-header">
+      <div class="deg-icon deg-{{ degree }}">{{ degree }}</div>
+      <div>
+        <strong>{{ degree }} — {{ DEGREES[degree].fullName }}</strong>
+        <div class="text-sm text-muted mt-1">
+          {% set total_students = 0 %}
+          {% for sem, group in semesters %}
+            {% set total_students = total_students + group|length %}
+          {% endfor %}
+          {{ semesters|length }} semester groups &bull; {{ total_students }} students
+        </div>
+      </div>
+    </div>
+
+    {% for semester, group in semesters %}
+    <div class="semester-card" style="padding:16px 20px; border-bottom:1px solid #e5e7eb; background:#f9fafb;">
+      <h4 style="margin:0;font-size:14px;color:#1f2937;">Semester {{ semester }} — {{ group|length }} student{{ 's' if group|length > 1 else '' }}</h4>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Degree / Sem</th>
+            <th>1st Internal</th>
+            <th>2nd Internal</th>
+            <th style="text-align:center;">Attendance</th>
+            <th style="text-align:center;">Score &amp; Grade</th>
+            <th style="text-align:center;">Result</th>
+            <th style="text-align:right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in group %}
+          <tr class="border-l-{{ s.degree }}">
+            <td>
+              <strong>{{ s.name }}</strong>
+              {% if s.enrollment_number %}
+              <div class="text-xs text-muted">{{ s.enrollment_number }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge badge-{{ s.degree }}">{{ s.degree }}</span>
+              <div class="text-xs text-muted mt-1">Sem {{ s.semester }}</div>
+            </td>
+            <td>
+              {% set first_internals = {} %}
+              {% for key in s.marks.keys() %}
+                {% if key.startswith('1st_Internal_') %}
+                  {% set subj = key.replace('1st_Internal_', '') %}
+                  {% if first_internals.update({subj: s.marks[key]}) %}{% endif %}
+                {% endif %}
+              {% endfor %}
+              {% if first_internals %}
+                {% for subj, val in first_internals.items() %}
+                  <div class="text-sm" style="margin-bottom:2px;">{{ subj }}: {{ val }}%</div>
+                {% endfor %}
+              {% else %}
+                <span class="text-muted">-</span>
+              {% endif %}
+            </td>
+            <td>
+              {% set second_internals = {} %}
+              {% for key in s.marks.keys() %}
+                {% if key.startswith('2nd_Internal_') %}
+                  {% set subj = key.replace('2nd_Internal_', '') %}
+                  {% if second_internals.update({subj: s.marks[key]}) %}{% endif %}
+                {% endif %}
+              {% endfor %}
+              {% if second_internals %}
+                {% for subj, val in second_internals.items() %}
+                  <div class="text-sm" style="margin-bottom:2px;">{{ subj }}: {{ val }}%</div>
+                {% endfor %}
+              {% else %}
+                <span class="text-muted">-</span>
+              {% endif %}
+            </td>
+            <td style="text-align:center;">
+              <span {% if s.attendance < 75 %}class="text-red fw-bold"{% else %}class="text-green fw-bold"{% endif %}>
+                {{ s.attendance }}%
+              </span>
+            </td>
+            <td style="text-align:center;">
+              {% if s.is_predicted %}
+                <strong>{{ s.percentage }}%</strong>
+                <div style="font-size:12px;color:#6b7280;margin-top:4px;">{{ s.performance_category }}</div>
+                <div style="font-size:12px;color:#6b7280;margin-top:4px;">CGPA {{ s.cgpa }}</div>
+                <span class="badge badge-{{ s.grade }}" style="margin-left:4px;">{{ s.grade }}</span>
+              {% else %}
+                <span class="text-muted text-sm" style="font-style:italic;">Not predicted</span>
+              {% endif %}
+            </td>
+            <td style="text-align:center;">
+              {% if s.is_predicted %}
+                <span class="badge {% if s.result == 'Pass' %}badge-pass{% else %}badge-fail{% endif %}">{{ s.result }}</span>
+              {% else %}
+                <span class="pending-badge">⏳ Pending</span>
+              {% endif %}
+            </td>
+            <td style="text-align:right;">
+              <div class="flex items-center gap-2" style="justify-content:flex-end;flex-wrap:wrap;">
+                {% if not s.is_predicted %}
+                <form method="POST" action="{{ url_for('predict_student', student_id=s.id) }}" style="display:inline;">
+                  <button type="submit" class="btn btn-sm btn-predict">🧠 Predict</button>
+                </form>
+                {% else %}
+                <form method="POST" action="{{ url_for('predict_student', student_id=s.id) }}" style="display:inline;">
+                  <button type="submit" class="btn btn-sm btn-predict">🔄 Rerun Prediction</button>
+                </form>
+                {% endif %}
+                <a href="{{ url_for('student_detail', student_id=s.id) }}" class="btn btn-sm btn-outline">View</a>
+                <a href="{{ url_for('edit_student', student_id=s.id) }}" class="btn btn-sm btn-secondary">Edit</a>
+                <form method="POST" action="{{ url_for('delete_student', student_id=s.id) }}" style="display:inline;" onsubmit="return confirm('Delete {{ s.name }}?')">
+                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="card empty-state">
+    <div style="font-size:48px;margin-bottom:12px;">🎓</div>
+    <h3>No students found</h3>
+    <p>Add your first degree student to get started.</p>
+    <a href="{{ url_for('add_student') }}" class="btn btn-primary" style="margin-top:20px;">+ Add Student</a>
+  </div>
+{% endif %}
+{% endblock %}

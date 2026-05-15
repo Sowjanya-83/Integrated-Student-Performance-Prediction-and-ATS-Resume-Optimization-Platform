@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Average Score Summary Chart — STUDENT PERFORMANCE PREDICTION{% endblock %}
+
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">📊 Average Score Summary Chart</h1>
+    <p class="page-sub">Performance analysis by degree</p>
+  </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="chart-grid" style="margin-bottom:32px; display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:20px;">
+  <!-- Overall Pass vs Fail Pie Chart -->
+  <div class="card">
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:20px;color:#1f2937;">✅ Overall Pass vs Fail</h3>
+    <div class="chart-container" style="height:350px;">
+      <canvas id="passFailChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Degree Pass Rate Chart -->
+  <div class="card">
+    <h3 style="font-size:16px;font-weight:700;margin-bottom:20px;color:#1f2937;">🎯 Degree Pass Rate</h3>
+    <div class="chart-container" style="height:350px;">
+      <canvas id="passRateChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+const barColors = { BA: '#7c3aed', BCA: '#2563eb', BCOM: '#d97706', BSC: '#dc2626', BBA: '#16a34a' };
+const labels = {{ bar_labels | safe }};
+const bgColors = labels.map(l => barColors[l] || '#6366f1');
+const passRateData = {{ pass_rate_data | safe }};
+
+// Degree Pass Rate Chart
+new Chart(document.getElementById('passRateChart'), {
+  type: 'bar',
+  data: {
+    labels: labels,
+    datasets: [{
+      label: 'Pass Rate (%)',
+      data: passRateData,
+      backgroundColor: bgColors,
+      borderRadius: 8,
+      borderSkipped: false,
+      borderColor: bgColors,
+      borderWidth: 2
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      y: {
+        min: 0,
+        max: 100,
+        grid: { color: '#f1f5f9' },
+        ticks: {
+          color: '#6b7280',
+          font: { size: 11, weight: '600' }
+        }
+      },
+      x: {
+        grid: { display: false },
+        ticks: {
+          color: '#374151',
+          font: { size: 11, weight: '600' }
+        }
+      }
+    },
+    plugins: {
+      legend: { display: true, position: 'top' },
+      tooltip: {
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        padding: 12,
+        titleFont: { size: 12, weight: 'bold' },
+        bodyFont: { size: 11 },
+        callbacks: {
+          label: function(context) {
+            return context.dataset.label + ': ' + context.parsed.y.toFixed(1) + '%';
+          }
+        }
+      }
+    }
+  }
+});
+
+// Pass vs Fail Pie Chart
+new Chart(document.getElementById('passFailChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Passed', 'Failed'],
+    datasets: [{
+      data: {{ pie_data | safe }},
+      backgroundColor: ['#10b981', '#ef4444'],
+      borderColor: ['#059669', '#dc2626'],
+      borderWidth: 2,
+      hoverOffset: 8
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '65%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: {
+          padding: 16,
+          usePointStyle: true,
+          font: { size: 12, weight: '600' },
+          color: '#374151'
+        }
+      },
+      tooltip: {
+        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+        padding: 12,
+        titleFont: { size: 12, weight: 'bold' },
+        bodyFont: { size: 11 },
+        callbacks: {
+          label: function(context) {
+            return context.label + ': ' + context.parsed + ' students';
+          }
+        }
+      }
+    }
+  }
+});
+</script>
+{% endblock %}
